@@ -140,7 +140,7 @@ Log: [`cp3-gate-inconclusive.txt`](../../submission/evidence/cp3-gate-inconclusi
 
 ## 9. Tự đánh giá
 
-- **Điểm tự chấm:** C1 10/10 · C2 15/15 · C3 25/25 · C4 20/20 · C5 20/20 · C6 9/10 (phụ thuộc ảnh chụp Langfuse/PR đầy đủ và link mở được) → **~99/100**; bonus B1 5/5, B2 5/5. Test công khai 9/9 pass; tự viết thêm 36 test biên (digest theo thứ tự key lồng, drop đúng bằng ngưỡng 0.02, INCONCLUSIVE ở cả hai phía và ưu tiên hơn FAIL, mẫu số 0, override sai không ghi audit, canary không bốc thăm lại…), tổng `pytest -q` 45 passed.
+- **Điểm tự chấm:** C1 10/10 · C2 15/15 · C3 25/25 · C4 20/20 · C5 20/20 · C6 10/10 (đủ ảnh trace Langfuse, ảnh PR xanh/đỏ, export trace từ API) → **100/100**; bonus B1 5/5, B2 5/5. Test công khai 9/9 pass; tự viết thêm 36 test biên (digest theo thứ tự key lồng, drop đúng bằng ngưỡng 0.02, INCONCLUSIVE ở cả hai phía và ưu tiên hơn FAIL, mẫu số 0, override sai không ghi audit, canary không bốc thăm lại…), tổng `pytest -q` 45 passed.
 - **Điều học được nhiều nhất:** Release LLM không phải "điểm có cao không" mà là "có đủ bằng chứng để đổi production không". Lần `paused` của tôi minh họa rõ: trên 12/20 ticket được chấm, v2 trông đẹp hơn (88.9%) nhưng vẫn phải dừng. Và lỗi hotfix nguy hiểm nhất lại có commit message nghe hợp lý nhất — chỉ có digest + diff + trace theo version mới cho thấy "summary sáng tạo hơn" thực chất là temperature 1.3 làm hỏng 15% JSON và tụt 25 điểm. Rollback bằng dời nhãn mất 3 giây — vì version bất biến.
 
 ## 10. Tài liệu tham khảo
