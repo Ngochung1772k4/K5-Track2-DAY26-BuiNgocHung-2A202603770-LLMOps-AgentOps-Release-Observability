@@ -8,7 +8,7 @@
 
 - Họ tên: Bùi Ngọc Hùng
 - MSSV (trùng `student.yaml`): 2A202603770
-- Email: _(điền email LMS)_
+- Email: 26ai.hungbn@vinuni.edu.vn
 - Link repository: https://github.com/Ngochung1772k4/K5-Track2-DAY26-BuiNgocHung-2A202603770-LLMOps-AgentOps-Release-Observability
 - Dataset version (in ra khi chạy `eval`): `ds-151daf38e6` (bộ main, 20 ticket) · `ds-4f8bcf4780` (bộ peak, B2)
 - Hệ điều hành / Python: Windows 11 · Python 3.13.15 (venv) · google-adk 2.16.1 · langfuse 4.18.0
