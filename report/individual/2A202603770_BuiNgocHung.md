@@ -2,7 +2,7 @@
 
 > Mọi số liệu dưới đây lấy từ report JSON trong `submission/reports/`, `release/registry.json`, `release/audit_log.jsonl` và trace Langfuse của chính lần chạy với MSSV `2A202603770`. Không có key trong báo cáo/ảnh.
 >
-> **Bằng chứng trace:** mọi trace id dẫn trong báo cáo (CP1, CP2, CP4, CP5) đều có bản xuất cây span + version + metadata + score lấy trực tiếp từ Langfuse API tại [`submission/evidence/langfuse-traces-export.md`](../../submission/evidence/langfuse-traces-export.md); ảnh chụp giao diện Langfuse (`cp1-*.png`, `cp2-*.png`, `cp4-trace-*.png`, `cp5-trace-*.png`) nằm cùng thư mục. Ảnh PR/Actions: `cp4-pr-green*.png`, `cp5-pr-red*.png`.
+> **Bằng chứng trace:** mọi trace id dẫn trong báo cáo (CP1, CP2, CP4, CP5) đều có bản xuất cây span + version + metadata + score lấy trực tiếp từ Langfuse API tại [`submission/evidence/langfuse-traces-export.md`](../../submission/evidence/langfuse-traces-export.md); ảnh chụp giao diện Langfuse (`cp1-*.png`, `cp2-*.png`, `cp4-trace-v1.png`, `cp4-trace-v2.png`, `cp5-trace-*.png`) nằm cùng thư mục. Ảnh PR/Actions: `cp4-pr-green*.png`, `cp5-pr-red*.png`.
 
 ## 1. Thông tin
 
@@ -19,10 +19,10 @@ Log chạy: [`submission/evidence/cp1-run.log`](../../submission/evidence/cp1-ru
 
 | Example | Trace id | Thấy gì trên Langfuse | Ảnh |
 |---|---|---|---|
-| 1 — tool call | `85ded4e88ea824fff56bdafecef0751b` | `invocation [hello_app]` → `agent_run [hello_agent]` → `call_llm` → **TOOL `say_hello`** → `call_llm` | `cp1-trace-example1.png` |
-| 2 — named trace | `af0489b59ee507c1977b251e5393f7ed` | tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example = named-trace` | `cp1-trace-named.png` |
-| 3 — pipeline | `44aad35df026efe84bdfbac1fb5aa51f` | `invoke_workflow research_pipeline` → `agent_run [researcher]` (call_llm) → `agent_run [writer]` (call_llm), token từng generation | `cp1-trace-pipeline.png` |
-| 4 — score | `b11be35cc5120e912a5f72fc08bc9ab1` | span gốc `adk-request` + score `user-feedback = 1` (NUMERIC, "The answer was helpful.") | `cp1-trace-score.png` |
+| 1 — tool call | `85ded4e88ea824fff56bdafecef0751b` | `invocation [hello_app]` → `agent_run [hello_agent]` → `call_llm` → **TOOL `say_hello`** → `call_llm` | [`cp1-trace-example1.png`](../../submission/evidence/cp1-trace-example1.png) |
+| 2 — named trace | `af0489b59ee507c1977b251e5393f7ed` | tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example = named-trace` | [`cp1-trace-named.png`](../../submission/evidence/cp1-trace-named.png) |
+| 3 — pipeline | `44aad35df026efe84bdfbac1fb5aa51f` | `invoke_workflow research_pipeline` → `agent_run [researcher]` (call_llm) → `agent_run [writer]` (call_llm), token từng generation | [`cp1-trace-pipeline.png`](../../submission/evidence/cp1-trace-pipeline.png) |
+| 4 — score | `b11be35cc5120e912a5f72fc08bc9ab1` | span gốc `adk-request` + score `user-feedback = 1` (NUMERIC, "The answer was helpful.") | [`cp1-trace-score.png`](../../submission/evidence/cp1-trace-score.png) |
 
 `writer` tóm tắt đúng nội dung `researcher` (qua `output_key="research_findings"` và placeholder `{research_findings}`): researcher trả 2 bullet "open-source LLM engineering platform…" và "tracing… costs, latency…"; writer viết lại đúng 2 ý đó trong một câu (xem log).
 
@@ -79,7 +79,7 @@ Log: [`cp3-gate-inconclusive.txt`](../../submission/evidence/cp3-gate-inconclusi
   - `rel-845a970b8a` — `release --candidate release/bundles/v2.yaml --judge-timeout 0.3` → **INCONCLUSIVE → `paused`**: judge_coverage 60% < 90% ở cả baseline và candidate; production giữ v1. Evidence `cp4-release-paused.txt`. (Chú ý: trên 12 ticket được chấm, v2 trông còn đẹp hơn — 88.9% — nhưng gate vẫn không cho đi.)
   - `rel-12020e68da` — `release --candidate release/bundles/v2.yaml` → **PASS → `promoted`**, production → v2. Evidence `cp4-release-promoted.txt`.
 - **PR có check `eval-gate` xanh:** https://github.com/Ngochung1772k4/K5-Track2-DAY26-BuiNgocHung-2A202603770-LLMOps-AgentOps-Release-Observability/pull/1 (check `eval-gate / gate (pull_request)` thành công; ảnh [`cp4-pr-green.png`](../../submission/evidence/cp4-pr-green.png), [`cp4-pr-green-checks.png`](../../submission/evidence/cp4-pr-green-checks.png)). PR chỉ thêm `release/bundles/v2.yaml`, registry lúc đó production = v1 nên CI so đúng v1 vs v2.
-- **So sánh trace v1/v2 trên cùng ticket T012** (ảnh `cp4-trace-v1-vs-v2.png`): v1 `4c6f59d99d4d186c3c7995f0d4dd4365` (version `v1-417e8368`) output `priority: P3` (sai, gold P1); v2 `fe140c5720cc1e404e3df00bd5f99ef4` (version `cand-df62806f`) output `priority: P1` (đúng). Score `field_accuracy` của trace tăng từ 0.33 lên 0.67.
+- **So sánh trace v1/v2 trên cùng ticket T012** (ảnh [`cp4-trace-v1.png`](../../submission/evidence/cp4-trace-v1.png), [`cp4-trace-v2.png`](../../submission/evidence/cp4-trace-v2.png)): v1 `4c6f59d99d4d186c3c7995f0d4dd4365` (version `v1-417e8368`) output `priority: P3` (sai, gold P1); v2 `fe140c5720cc1e404e3df00bd5f99ef4` (version `cand-df62806f`) output `priority: P1` (đúng). Score `field_accuracy` của trace tăng từ 0.33 lên 0.67.
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
@@ -96,7 +96,7 @@ Log: [`cp3-gate-inconclusive.txt`](../../submission/evidence/cp3-gate-inconclusi
 - **Thay đổi trong hotfix** (`diff`, log `cp5-make-fault-diff.txt`): trường pinned khác duy nhất là `params`: `temperature 0.2 → 1.3`. Prompt, model, tools giữ nguyên. Commit message nói về "summary", nhưng temperature áp cho **toàn bộ** output, kể cả các trường phân loại và cú pháp JSON.
 - **Nguyên nhân gốc và chuỗi bằng chứng:**
   1. *Trường bị đổi:* `params.temperature = 1.3` (diff ở trên) — cao hơn rất nhiều so với 0.2 của v2.
-  2. *Biểu hiện trong trace* (lọc Langfuse theo version `cand-964bc9b7`, ảnh `cp5-trace-hotfix-1.png`, `cp5-trace-hotfix-2.png`):
+  2. *Biểu hiện trong trace* (lọc Langfuse theo version `cand-964bc9b7`, ảnh [`cp5-trace-hotfix-1.png`](../../submission/evidence/cp5-trace-hotfix-1.png), [`cp5-trace-hotfix-2.png`](../../submission/evidence/cp5-trace-hotfix-2.png)):
      - **T008** — trace `fa56b75bcb710035f1be9cf9fa768f46`: output `{"category": "sai_dia_chi", "priority": P2", …` → **mất dấu `"`**, JSON hỏng, generation level WARNING, score `json_valid = 0`. Cùng ticket ở v2 (`3fa225f67170acbc99bd7af058dffea4`) JSON hợp lệ.
      - **T024** — trace `3e6f502a5727b1f127f870f50d79eb92`: `"priority": P2"` — JSON hỏng y hệt; v2 (`9c8732e361b9405879d83e1fb42768ce`) hợp lệ.
      - **T025** — trace `e2385e3e3409a17c5ecb416714ae09aa`: JSON hợp lệ nhưng sai cả 3 field (`hang_hong/P1/true` cho ticket sai địa chỉ, gold `sai_dia_chi/P2/false`); v2 (`5625f81e…`) đúng hết.
