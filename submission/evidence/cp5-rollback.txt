@@ -1,0 +1,3 @@
+[23:27:14 SEAST] $ python src/run.py rollback --to-version 2 --reason "Regression sau override: json_valid 85% < 95%, score 58.3% (tụt 25 điểm so với v2). Khôi phục v2" --ticket INC-2603770
+Đã rollback: production -> v2 (release rel-cc6db9bef6)
+Thời gian: bắt đầu 23:27:14 (GMT+7), audit rolled-back ghi lúc 16:27:17Z = 23:27:17 (GMT+7) -> ~3 giây (gồm cả mirror nhãn sang Langfuse)
