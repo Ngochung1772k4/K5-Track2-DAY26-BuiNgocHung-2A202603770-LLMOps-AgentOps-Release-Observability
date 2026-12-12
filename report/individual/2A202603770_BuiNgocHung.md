@@ -38,7 +38,7 @@ Log chạy: [`submission/evidence/cp1-run.log`](../../submission/evidence/cp1-ru
 |---|---|---|---|---|---|---|---|
 | 68.3% | 85.0% | **55.0%** | 65.0% | 95.0% | 0.0% | 1043 ms | $0.000065 |
 
-- **Field yếu nhất: `priority` (55%)** — 9/20 ticket sai priority. Lọc Langfuse theo version `v1-417e8368` (ảnh `cp2-langfuse-filter-v1.png`), 2 trace minh họa:
+- **Field yếu nhất: `priority` (55%)** — 9/20 ticket sai priority. Lọc Langfuse theo version `v1-417e8368` (ảnh [`cp2-langfuse-filter-v1.png`](../../submission/evidence/cp2-langfuse-filter-v1.png): filter Version = `v1-417e8368` → 70 trace; [`cp2-langfuse-filter-v1-eval-main.png`](../../submission/evidence/cp2-langfuse-filter-v1-eval-main.png): các trace `triage:eval-main` của baseline), 2 trace minh họa:
   - **T012** — trace `1e72f1b8ebd3cc8d11697b8df8e159e9`: ticket "màn hình 27 inch… bị ướt và hỏng mạch… cần xử lý gấp. Tôi sẽ phản ánh lên báo" → gold `P1 / escalate=true`, output `"priority": "P3", "escalate": false`. Ticket khẩn nhất bị xếp thấp nhất.
   - **T007** — trace `fa1c69517f7ba402558287341add2af8`: "ghế văn phòng giao tới bị nứt… đã trả 11.500.000 đồng" → gold `P1`, output `"priority": "P2"`.
   - (Thêm: T019 `c6629d7e…` gold P1 → P2; T022 `118d4db8…` câu hỏi chung gold P3 → P2.)
