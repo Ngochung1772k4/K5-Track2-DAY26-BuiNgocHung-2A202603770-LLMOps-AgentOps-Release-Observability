@@ -1,6 +1,8 @@
 # Báo cáo cá nhân · Day26 Release gate — BuiNgocHung-2A202603770
 
 > Mọi số liệu dưới đây lấy từ report JSON trong `submission/reports/`, `release/registry.json`, `release/audit_log.jsonl` và trace Langfuse của chính lần chạy với MSSV `2A202603770`. Không có key trong báo cáo/ảnh.
+>
+> **Bằng chứng trace:** mọi trace id dẫn trong báo cáo (CP1, CP2, CP4, CP5) đều có bản xuất cây span + version + metadata + score lấy trực tiếp từ Langfuse API tại [`submission/evidence/langfuse-traces-export.md`](../../submission/evidence/langfuse-traces-export.md); ảnh chụp giao diện Langfuse (`cp1-*.png`, `cp2-*.png`, `cp4-trace-*.png`, `cp5-trace-*.png`) nằm cùng thư mục. Ảnh PR/Actions: `cp4-pr-green*.png`, `cp5-pr-red*.png`.
 
 ## 1. Thông tin
 
@@ -13,18 +15,18 @@
 
 ## 2. CP1 — Trace agent ADK
 
-Log chạy: [`submission/evidence/cp1-run.log`](../../submission/evidence/cp1-run.log). Model: `gemini-3.5-flash-lite` (xem mục 8 — `gemini-3.5-flash` bị 429).
+Log chạy: [`submission/evidence/cp1-run.log`](../../submission/evidence/cp1-run.log). Model: `gemini-3.5-flash-lite` (xem mục 8 — `gemini-3.5-flash` bị 429). Cây span, metadata và score của cả 4 trace được xuất thẳng từ Langfuse API trong [`submission/evidence/langfuse-traces-export.md`](../../submission/evidence/langfuse-traces-export.md) (trace Example 2 có `langfuse.trace.name = hello-agent-request`, `langfuse.trace.tags = [google-adk, cookbook]`, `example = named-trace`; trace Example 4 có score `user-feedback = 1` NUMERIC).
 
 | Example | Trace id | Thấy gì trên Langfuse | Ảnh |
 |---|---|---|---|
-| 1 — tool call | `00f0e643b37ba6952f1a0e7ca885cd37` | `invocation [hello_app]` → `agent_run [hello_agent]` → `call_llm` → **TOOL `say_hello`** → `call_llm` | `cp1-trace-example1.png` |
-| 2 — named trace | `702e3eb6feb4f70d3b3fc6bb4747ae87` | tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example = named-trace` | `cp1-trace-named.png` |
-| 3 — pipeline | `3ae4fc65ff7808b603a4ba428015cc69` | `invoke_workflow research_pipeline` → `agent_run [researcher]` (call_llm) → `agent_run [writer]` (call_llm), token từng generation | `cp1-trace-pipeline.png` |
+| 1 — tool call | `85ded4e88ea824fff56bdafecef0751b` | `invocation [hello_app]` → `agent_run [hello_agent]` → `call_llm` → **TOOL `say_hello`** → `call_llm` | `cp1-trace-example1.png` |
+| 2 — named trace | `af0489b59ee507c1977b251e5393f7ed` | tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example = named-trace` | `cp1-trace-named.png` |
+| 3 — pipeline | `44aad35df026efe84bdfbac1fb5aa51f` | `invoke_workflow research_pipeline` → `agent_run [researcher]` (call_llm) → `agent_run [writer]` (call_llm), token từng generation | `cp1-trace-pipeline.png` |
 | 4 — score | `b11be35cc5120e912a5f72fc08bc9ab1` | span gốc `adk-request` + score `user-feedback = 1` (NUMERIC, "The answer was helpful.") | `cp1-trace-score.png` |
 
 `writer` tóm tắt đúng nội dung `researcher` (qua `output_key="research_findings"` và placeholder `{research_findings}`): researcher trả 2 bullet "open-source LLM engineering platform…" và "tracing… costs, latency…"; writer viết lại đúng 2 ý đó trong một câu (xem log).
 
-**Vì sao Example 2 phải dùng `run_async()`:** `propagate_attributes(...)` gắn trace name/tags/metadata vào **OpenTelemetry context**, mà context này là `contextvars` của task/thread hiện tại. `runner.run()` là wrapper đồng bộ: nó tạo **thread nền** và chạy một **event loop mới** (`asyncio.run(...)` trong `_asyncio_thread_main`, đọc trong `google/adk/runners.py`), docstring ghi rõ "chỉ dùng cho local testing". Span của agent sinh ra trong thread/loop khác đó; nếu context không được chuyển sang thì span ra đời "mồ côi", không mang attributes → trace không có tên/tag/metadata (Example 1 của tôi — trace `00f0e643…` — chính là trace không tên). `run_async()` chạy trong **cùng event loop và cùng task** với khối `with propagate_attributes(...)`, nên mọi span con (`invocation`, `agent_run`, `call_llm`, `say_hello`) kế thừa context và mang đủ attributes — kết quả là trace `702e3eb6…` có đúng tên `hello-agent-request`, 2 tag và metadata. (Bản ADK 2.16.1 đã cố gắng `contextvars.copy_context()` khi tạo thread, nhưng đó là chi tiết cài đặt; cách chắc chắn và đúng cho production vẫn là `run_async`.)
+**Vì sao Example 2 phải dùng `run_async()`:** `propagate_attributes(...)` gắn trace name/tags/metadata vào **OpenTelemetry context**, mà context này là `contextvars` của task/thread hiện tại. `runner.run()` là wrapper đồng bộ: nó tạo **thread nền** và chạy một **event loop mới** (`asyncio.run(...)` trong `_asyncio_thread_main`, đọc trong `google/adk/runners.py`), docstring ghi rõ "chỉ dùng cho local testing". Span của agent sinh ra trong thread/loop khác đó; nếu context không được chuyển sang thì span ra đời "mồ côi", không mang attributes → trace không có tên/tag/metadata (Example 1 của tôi — trace `85ded4e8…` — chính là trace không tên). `run_async()` chạy trong **cùng event loop và cùng task** với khối `with propagate_attributes(...)`, nên mọi span con (`invocation`, `agent_run`, `call_llm`, `say_hello`) kế thừa context và mang đủ attributes — kết quả là trace `af0489b5…` có đúng tên `hello-agent-request`, 2 tag và metadata. (Bản ADK 2.16.1 đã cố gắng `contextvars.copy_context()` khi tạo thread, nhưng đó là chi tiết cài đặt; cách chắc chắn và đúng cho production vẫn là `run_async`.)
 
 ## 3. CP2 — Release unit và baseline
 
@@ -76,7 +78,7 @@ Log: [`cp3-gate-inconclusive.txt`](../../submission/evidence/cp3-gate-inconclusi
 - **Release:** (audit `release/audit_log.jsonl`)
   - `rel-845a970b8a` — `release --candidate release/bundles/v2.yaml --judge-timeout 0.3` → **INCONCLUSIVE → `paused`**: judge_coverage 60% < 90% ở cả baseline và candidate; production giữ v1. Evidence `cp4-release-paused.txt`. (Chú ý: trên 12 ticket được chấm, v2 trông còn đẹp hơn — 88.9% — nhưng gate vẫn không cho đi.)
   - `rel-12020e68da` — `release --candidate release/bundles/v2.yaml` → **PASS → `promoted`**, production → v2. Evidence `cp4-release-promoted.txt`.
-- **PR có check `eval-gate` xanh:** https://github.com/Ngochung1772k4/K5-Track2-DAY26-BuiNgocHung-2A202603770-LLMOps-AgentOps-Release-Observability/pull/1 (check `eval-gate / gate (pull_request)` thành công; ảnh `cp4-pr-green.png`). PR chỉ thêm `release/bundles/v2.yaml`, registry lúc đó production = v1 nên CI so đúng v1 vs v2.
+- **PR có check `eval-gate` xanh:** https://github.com/Ngochung1772k4/K5-Track2-DAY26-BuiNgocHung-2A202603770-LLMOps-AgentOps-Release-Observability/pull/1 (check `eval-gate / gate (pull_request)` thành công; ảnh [`cp4-pr-green.png`](../../submission/evidence/cp4-pr-green.png), [`cp4-pr-green-checks.png`](../../submission/evidence/cp4-pr-green-checks.png)). PR chỉ thêm `release/bundles/v2.yaml`, registry lúc đó production = v1 nên CI so đúng v1 vs v2.
 - **So sánh trace v1/v2 trên cùng ticket T012** (ảnh `cp4-trace-v1-vs-v2.png`): v1 `4c6f59d99d4d186c3c7995f0d4dd4365` (version `v1-417e8368`) output `priority: P3` (sai, gold P1); v2 `fe140c5720cc1e404e3df00bd5f99ef4` (version `cand-df62806f`) output `priority: P1` (đúng). Score `field_accuracy` của trace tăng từ 0.33 lên 0.67.
 
 ## 6. CP5 — Báo cáo sự cố hotfix
@@ -110,7 +112,7 @@ Log: [`cp3-gate-inconclusive.txt`](../../submission/evidence/cp3-gate-inconclusi
   - Tách nhu cầu "summary sáng tạo hơn" thành bước/bundle riêng thay vì tăng temperature cho cả output phân loại; dùng structured output/JSON mode.
   - Override phải 2 người duyệt và tự hết hạn; sau override luôn chạy canary nhỏ + giám sát `json_valid` trên trace thật với cảnh báo tự động, kèm auto-rollback khi vượt ngưỡng.
   - Cấm phát hành lúc 23h trừ khẩn cấp có ticket sự cố.
-- **PR có check `eval-gate` đỏ:** https://github.com/Ngochung1772k4/K5-Track2-DAY26-BuiNgocHung-2A202603770-LLMOps-AgentOps-Release-Observability/pull/2 (không merge; ảnh `cp5-pr-red.png`).
+- **PR có check `eval-gate` đỏ:** https://github.com/Ngochung1772k4/K5-Track2-DAY26-BuiNgocHung-2A202603770-LLMOps-AgentOps-Release-Observability/pull/2 (không merge; check `eval-gate / gate` failed; ảnh [`cp5-pr-red.png`](../../submission/evidence/cp5-pr-red.png), [`cp5-pr-red-checks.png`](../../submission/evidence/cp5-pr-red-checks.png)).
 
 ## 7. Bonus
 
@@ -130,6 +132,7 @@ Log: [`cp3-gate-inconclusive.txt`](../../submission/evidence/cp3-gate-inconclusi
 
 - **Gemini 429 ở CP1 (23:1x, 12/12/2026):** với `GEMINI_MODEL=gemini-3.5-flash`, Example 1 lỗi `429 RESOURCE_EXHAUSTED … Quota exceeded for metric: generate_content_free_tier_requests, limit: 5 … Please retry in 49.9s`. Script cần ~8 lần gọi LLM (mỗi example: 1 lần gọi tool + 1 lần trả lời) > 5 RPM của free tier. Xử lý theo gợi ý trong `.env.example`: chạy lại với `GEMINI_MODEL=gemini-3.5-flash-lite` (quota riêng) → chạy hết, `Scored trace_id: b11be35cc5120e912a5f72fc08bc9ab1`.
 - **Langfuse API đọc trace v3 đã bị gỡ:** khi lấy trace id CP1 bằng `langfuse.api.trace.list()` nhận `410 LANGFUSE_V3_API_REMOVED` (Langfuse Cloud tắt `/api/public/traces` từ 16/11/2026). Chuyển sang `GET /api/public/v2/observations?fields=core,basic&traceId=…` rồi gom theo `traceId`.
+- **Trace id CP1 của lần chạy lỗi:** lần chạy đầu với `gemini-3.5-flash` vẫn kịp gửi một số trace (16:15Z) trước khi dính 429; các trace id trong mục 2 là của lần chạy thành công với `flash-lite` (16:16Z), đã kiểm tra lại qua API (model của generation = `gemini-3.5-flash-lite`).
 - **Secret key Langfuse không hiện:** trang API Keys chỉ hiện `sk-lf-...` (secret chỉ hiển thị một lần khi tạo) → tạo cặp key mới và copy ngay.
 - **Repo là fork:** Actions mặc định tắt và form PR mặc định chọn base là repo gốc → bật Actions, chọn base repository là repo của mình.
 - **Thứ tự CI:** gate trong workflow chỉ chạy cho bundle **được thêm/sửa trong PR** và lấy baseline từ `registry.json` của commit PR. Vì vậy phải commit `registry.json` (production v1) lên `main` trước, mở PR chỉ thêm `v2.yaml`; chỉ push kết quả release sau khi check đầu tiên đã chạy; tương tự PR hotfix được mở trước khi `v3-hotfix.yaml` vào `main`.
